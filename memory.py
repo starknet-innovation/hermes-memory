@@ -14,6 +14,10 @@ file names where that file is, so the assistant can open it again:
 
 No tools, no model call, and no language named anywhere. One store per assistant; no other is opened.
 
+WORKAROUND: Hermes's own recall found 29 of 48 facts told in another language in a long history (tests
+of 2026-12-17), and none of the 25 memory plugins of its catalog passed our review. Remove when:
+Hermes's built in memory recalls by meaning across languages and names the files of a turn.
+
 Settings, all optional, in ``$HERMES_HOME/memory.json``:
     base_url    embeddings service in the OpenAI format     http://127.0.0.1:8080/v1
     model       its model                                    bge-m3
@@ -281,6 +285,9 @@ def on_this_computer(home, named):
     return None
 
 
+# WORKAROUND: an assistant writes a new version over the file it sent before, and Hermes keeps received
+# files for good but not sent ones (v1.0.3). The copy goes where Hermes's cleanup does not reach: it
+# empties only the top of each cache folder. Remove when: Hermes keeps what an assistant sends.
 def kept(home, path):
     """The file's place for good, as the container names it. What Hermes never empties stays where it is;
     anything else gets a copy under its checksum, so that a later version has another place."""
