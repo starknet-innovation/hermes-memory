@@ -109,6 +109,32 @@ class Memory(unittest.TestCase):
         self.assertNotIn('listing of a folder', everything)
         self.assertIn(f'(file: {place})', memory.prefetch('the boiler?'))
 
+    def test_what_hermes_writes_beside_a_received_clip_is_not_a_file_the_person_sent(self):
+        memory, home = self.assistant('ana')
+        folder = home / 'cache/documents/native-inputs' / ('d' * 64)
+        folder.mkdir(parents=True)
+        for name in ('walk.mov', '.sent.mp4', '.tmp_k3x9.tmp'):      # the clip, Hermes's own encode of it, and that one half written
+            (folder / name).write_text(name)
+        turn = [{'role': 'user', 'content': 'Look at this clip'},
+                {'role': 'assistant', 'content': '', 'tool_calls': [{'id': '1', 'function': {'name': 'video_analyze'}}]},
+                {'role': 'tool', 'tool_call_id': '1', 'content': 'A plumber carries a boiler.'},
+                {'role': 'assistant', 'content': 'Seen.'}]
+        memory.sync_turn('Look at this clip', 'Seen.', session_id='s', messages=turn)
+        place = f'/root/.hermes/cache/documents/native-inputs/{"d" * 64}/walk.mov'
+        with memory.store.open() as c:
+            self.assertEqual(c.execute('SELECT author, file FROM pieces WHERE file IS NOT NULL OR author = ? ORDER BY id', ('read',)).fetchall(),
+                             [('user', place), ('read', place)])
+
+    def test_a_sent_file_is_noted_however_its_tag_is_written(self):
+        memory, home = self.assistant('ana')
+        (home / 'cache/generated/images').mkdir(parents=True)
+        for name in ('kite.png', 'boat.png'):
+            (home / 'cache/generated/images' / name).write_text('png')
+        memory.sync_turn('Send me the pictures', 'Here.', session_id='s', messages=[
+            {'role': 'user', 'content': 'Send me the pictures'},
+            {'role': 'assistant', 'content': 'Here.\nmedia:/root/.hermes/cache/generated/images/kite.png\nMedia: "/root/.hermes/cache/generated/images/boat.png"'}])
+        self.assertEqual(memory.store.files(), {f'/root/.hermes/cache/generated/images/{name}' for name in ('kite.png', 'boat.png')})
+
     def test_a_file_from_before_the_memory_keeps_its_own_date(self):
         import os
         memory, home = self.assistant('ana')

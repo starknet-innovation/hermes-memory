@@ -67,7 +67,9 @@ HEAD = ('Earlier messages this assistant kept that may bear on the current messa
 # What Hermes itself adds around a message is not something anybody said.
 ADDED = re.compile(r'<memory-context>.*?</memory-context>', re.S)
 SENTENCE = re.compile(r'(?<=[.!?…。])\s+')
-ATTACHMENT = re.compile(r'MEDIA:\s*(?:"([^"\n]+)"|\'([^\'\n]+)\'|`([^`\n]+)`|(\S+))')
+ATTACHMENT = re.compile(r'MEDIA:\s*(?:"([^"\n]+)"|\'([^\'\n]+)\'|`([^`\n]+)`|(\S+))', re.I)   # Hermes reads the tag in any case
+# What Hermes itself writes beside a received clip (v1.1.1): its own encode of it, and that file while it is written.
+BESIDE = re.compile(r'\.sent\.mp4|\.tmp_.*\.tmp')
 
 
 class Straight(urllib.request.HTTPRedirectHandler):
@@ -265,7 +267,7 @@ def seen_by_assistant(home, path):
 
 def received(home, known):
     """The files Hermes kept for this assistant that no piece names yet, oldest first."""
-    found = [p for p in (Path(home) / RECEIVED).glob('*/*') if p.is_file() and not p.is_symlink()]
+    found = [p for p in (Path(home) / RECEIVED).glob('*/*') if p.is_file() and not p.is_symlink() and not BESIDE.fullmatch(p.name)]
     return [p for p in sorted(found, key=lambda p: p.stat().st_mtime) if seen_by_assistant(home, p) not in known]
 
 

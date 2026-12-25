@@ -1,5 +1,5 @@
 name: hermes-memory
-version: "1.0.0"
+version: "1.0.1"
 description: "A memory for a Hermes agent. What was said, shown and sent comes back when it bears on the current message, with the place of the original file."
 author: Starknet Foundation
 requires_hermes: ">=0.23.1"
